@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Báo Lỗi Kỹ Thuật - NEU</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #0056b3; text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="file"], textarea, select { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 12px; background-color: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; }
+        button:hover { background-color: #004494; }
+
+        .header-actions { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+        .btn-tra-cuu { background-color: #fd7e14; text-decoration: none; padding: 10px 20px; color: white; border-radius: 4px; font-weight: bold; }
+        .btn-tra-cuu:hover { background-color: #e86e04; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-actions">
+            <a href="/tra-cuu" class="btn-tra-cuu">🔍 Tra cứu tiến độ & Chat với IT</a>
+        </div>
+
+        <h1>Gửi Báo Cáo Sự Cố</h1>
+        <form id="formTaoPhieu">
+            <div class="form-group"><label>Tóm tắt sự cố:</label><input type="text" id="tieuDe" required></div>
+            <div class="form-group"><label>Mô tả chi tiết:</label><textarea id="noiDung" rows="3" required></textarea></div>
+            <div class="form-group">
+                <label>Thiết bị gặp vấn đề:</label>
+                <select id="loaiThietBi">
+                    <option value="1">Máy tính</option>
+                    <option value="2">Mạng / Internet</option>
+                    <option value="3">Điện / Máy chiếu</option>
+                    <option value="4">Thiết bị khác</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Địa điểm (Bắt buộc):</label><input type="text" id="diaDiem" required></div>
+            <div class="form-group"><label>Số điện thoại (Bắt buộc để IT liên hệ & Tra cứu):</label><input type="text" id="soDienThoai" required></div>
+            <div class="form-group"><label>Hình ảnh minh họa lỗi (Tùy chọn):</label><input type="file" id="hinhAnh" accept="image/*"></div>
+            <button type="submit" style="width: 100%;">Gửi Báo Cáo</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('formTaoPhieu').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('TieuDe', document.getElementById('tieuDe').value);
+            formData.append('NoiDung', document.getElementById('noiDung').value);
+            formData.append('LoaiThietBi', document.getElementById('loaiThietBi').value);
+            formData.append('DiaDiem', document.getElementById('diaDiem').value);
+            formData.append('SoDienThoai', document.getElementById('soDienThoai').value);
+            if (document.getElementById('hinhAnh').files.length > 0) formData.append('HinhAnh', document.getElementById('hinhAnh').files[0]);
+
+            fetch('/api/phieu-yeu-cau', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                if (data.trang_thai === "Thành công") {
+                    alert(`✅ Gửi thành công!\n\nMÃ PHIẾU CỦA BẠN LÀ: #${data.ma_phieu}\n\nHãy lưu lại mã này và sử dụng mục "Tra cứu" để theo dõi tiến độ sửa chữa.`);
+                    document.getElementById('formTaoPhieu').reset();
+                } else alert("Có lỗi: " + data.chi_tiet_loi);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra Cứu & Hỗ Trợ Kỹ Thuật</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #fd7e14; text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        .header-actions { margin-bottom: 20px; }
+        .btn-back { background-color: #6c757d; text-decoration: none; padding: 10px 20px; color: white; border-radius: 4px; font-weight: bold; }
+
+        .form-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; background-color: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* Bảng tình trạng */
+        .status-board { background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; display: none; }
+        .status-badge { padding: 5px 10px; border-radius: 4px; color: white; font-weight: bold; font-size: 14px; }
+        .bg-0 { background-color: #dc3545; } /* Đỏ */
+        .bg-1 { background-color: #ffc107; color: black; } /* Vàng */
+        .bg-2 { background-color: #28a745; } /* Xanh */
+
+        /* Chat Box */
+        .chat-box { border: 1px solid #ccc; height: 350px; overflow-y: scroll; padding: 15px; margin-bottom: 10px; background: #fff; }
+        .msg { margin-bottom: 12px; padding: 10px; border-radius: 8px; width: fit-content; max-width: 80%; }
+        .msg.user { background-color: #e2e3e5; margin-left: auto; text-align: right; }
+        .msg.admin { background-color: #cce5ff; margin-right: auto; text-align: left; border-left: 4px solid #0056b3; }
+
+        /* Phóng to ảnh */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; text-align: center; }
+        #anhPhongTo { margin-top: 40px; max-width: 90vw; max-height: 85vh; border-radius: 4px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .close-btn { position: absolute; top: 15px; right: 30px; font-size: 40px; cursor: pointer; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-actions">
+            <a href="/" class="btn-back">⬅ Quay lại trang Báo lỗi</a>
+        </div>
+
+        <h1>Tra Cứu Tình Trạng Sự Cố</h1>
+        <p style="text-align: center; color: #666;">Nhập mã phiếu và số điện thoại bạn đã dùng để báo lỗi.</p>
+
+        <div class="form-group">
+            <input type="text" id="timMaPhieu" placeholder="Ví dụ: 15">
+            <input type="text" id="timSdt" placeholder="Số điện thoại của bạn">
+            <button onclick="moKetNoiChat()">Kiểm tra ngay</button>
+        </div>
+
+        <div class="status-board" id="bangTinhTrang">
+            <h3 style="margin-top: 0; color: #333;" id="stTieuDe">Tên sự cố</h3>
+            <p>Trạng thái hiện tại: <span id="stBadge" class="status-badge">Đang tải...</span></p>
+            <p id="stThoiGian" style="color: #28a745; font-weight: bold; display: none; margin-bottom: 0;"></p>
+        </div>
+
+        <div id="khuVucChat" style="display: none;">
+            <div class="chat-box" id="noiDungChat"></div>
+
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label for="anhChat" style="cursor: pointer; padding: 10px; background: #e2e3e5; border-radius: 4px;" title="Đính kèm ảnh">📷</label>
+                <input type="file" id="anhChat" accept="image/*" style="display: none;" onchange="document.getElementById('tenFileChat').innerText = this.files.length > 0 ? this.files[0].name : ''">
+                <input type="text" id="tinNhanMoi" placeholder="Nhắn tin với phòng IT..." style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+                <button onclick="guiTinNhanNguoiDung()">Gửi tin</button>
+            </div>
+            <div id="tenFileChat" style="font-size: 12px; color: #0056b3; margin-top: 5px; font-weight: bold;"></div>
+        </div>
+    </div>
+
+    <div id="modalXemAnh" class="modal" onclick="this.style.display='none'">
+        <span class="close-btn">&times;</span>
+        <img id="anhPhongTo" src="">
+    </div>
+
+    <script>
+        const socket = io();
+        let currentChatPhieu = null;
+
+        function moAnhTo(src) {
+            document.getElementById('anhPhongTo').src = src;
+            document.getElementById('modalXemAnh').style.display = 'block';
+        }
+
+        function moKetNoiChat() {
+            const ma = document.getElementById('timMaPhieu').value;
+            const sdt = document.getElementById('timSdt').value;
+            if (!ma || !sdt) { alert("Vui lòng nhập đầy đủ Mã phiếu và SĐT!"); return; }
+
+            currentChatPhieu = ma;
+            fetch(`/api/chat/${ma}?sdt=${sdt}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.trang_thai === "Thành công") {
+                    // 1. Hiển thị thông tin Tình trạng phiếu
+                    const thongTin = data.thong_tin;
+                    document.getElementById('stTieuDe').innerText = `Sự cố #${ma}: ${thongTin.TieuDe}`;
+
+                    const badge = document.getElementById('stBadge');
+                    const lblThoiGian = document.getElementById('stThoiGian');
+
+                    if (thongTin.TrangThai === 0) {
+                        badge.className = "status-badge bg-0"; badge.innerText = "⏳ Đang chờ IT tiếp nhận";
+                        lblThoiGian.style.display = 'none';
+                    } else if (thongTin.TrangThai === 1) {
+                        badge.className = "status-badge bg-1"; badge.innerText = "🛠️ Kỹ thuật viên đang xử lý";
+                        lblThoiGian.style.display = 'none';
+                    } else {
+                        badge.className = "status-badge bg-2"; badge.innerText = "✅ Đã sửa xong";
+                        lblThoiGian.innerText = `Thời gian hoàn thành: ${thongTin.NgayCapNhat}`;
+                        lblThoiGian.style.display = 'block';
+                    }
+                    document.getElementById('bangTinhTrang').style.display = 'block';
+
+                    // 2. Hiển thị khu vực Chat
+                    document.getElementById('khuVucChat').style.display = 'block';
+                    document.getElementById('noiDungChat').innerHTML = '';
+                    data.du_lieu.forEach(msg => taoKhungTinNhan(msg));
+
+                    // Tham gia phòng chat Real-time
+                    socket.emit('join', {room: currentChatPhieu.toString()});
+                } else alert(data.chi_tiet_loi);
+            });
+        }
+
+        socket.on('tin_nhan_moi', function(msg) { taoKhungTinNhan(msg); });
+
+        function taoKhungTinNhan(msg) {
+            const box = document.getElementById('noiDungChat');
+            const div = document.createElement('div');
+            div.className = 'msg ' + (msg.LaAdmin ? 'admin' : 'user');
+            let anhHtml = msg.HinhAnh ? `<br><img src="/${msg.HinhAnh}" style="max-width: 150px; border-radius: 4px; cursor: zoom-in; margin-top: 5px;" onclick="moAnhTo(this.src)">` : '';
+            div.innerHTML = `<strong>${msg.LaAdmin ? 'Phòng IT' : 'Bạn'}</strong> <i>(${msg.NgayTao})</i><br>${msg.NoiDung}${anhHtml}`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function guiTinNhanNguoiDung() {
+            const nd = document.getElementById('tinNhanMoi').value;
+            const sdt = document.getElementById('timSdt').value;
+            const fileInput = document.getElementById('anhChat');
+
+            if (!nd.trim() && fileInput.files.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('NoiDung', nd);
+            formData.append('sdt', sdt);
+            if (fileInput.files.length > 0) formData.append('HinhAnhChat', fileInput.files[0]);
+
+            fetch(`/api/chat/${currentChatPhieu}`, { method: 'POST', body: formData })
+            .then(() => {
+                document.getElementById('tinNhanMoi').value = '';
+                fileInput.value = '';
+                document.getElementById('tenFileChat').innerText = '';
+            });
+        }
+    </script>
+</body>
+</html>
