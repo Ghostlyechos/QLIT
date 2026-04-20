@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiết bị Hỏng - NEU</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;">Cổng Quản Trị IT - NEU</h1>
+            <button class="btn-gray" onclick="dangXuat()">Đăng Xuất</button>
+        </div>
+
+        <div class="nav-menu">
+            <a href="/admin" class="nav-link">Quản lý Phiếu Hỗ Trợ</a>
+            <a href="/admin/thiet-bi" class="nav-link active">Thiết bị Hỏng</a>
+            {% if vai_tro == 2 %}
+            <a href="/admin/nhan-vien" class="nav-link">Quản lý Nhân Viên</a>
+            {% endif %}
+        </div>
+
+        <div style="background: #eef9f1; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #c3e6cb;">
+            <h3 style="margin-top: 0; color: #155724;">Khai báo thay thế thiết bị</h3>
+            <div class="input-group">
+                <input type="text" id="tbTen" placeholder="Tên thiết bị (VD: Chuột Fuhlen)">
+                <input type="text" id="tbMa" placeholder="Mã thiết bị (VD: C01)">
+                <input type="text" id="tbDiaDiem" placeholder="Phòng ban / Địa điểm">
+                <button class="btn-orange" onclick="baoThietBi()">Báo Hỏng</button>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <input type="text" id="timKiemThietBi" class="search-bar" placeholder="Tìm kiếm thiết bị, địa điểm, người báo..." onkeyup="locBang('timKiemThietBi', 'bangThietBi')">
+            <button class="btn-blue" onclick="taiDanhSachThietBi()">Làm mới danh sách</button>
+        </div>
+        <table>
+            <thead><tr><th>Ngày báo</th><th>Tên thiết bị</th><th>Mã TB</th><th>Địa điểm</th><th>Người báo</th><th style="text-align: center;">Trạng thái</th></tr></thead>
+            <tbody id="bangThietBi"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const socket = io();
+        window.onload = taiDanhSachThietBi;
+        socket.on('thong_bao_he_thong', data => alert(`THÔNG BÁO TỪ ${data.nguoi_gui.toUpperCase()}:\n\n${data.message}`));
+
+        function dangXuat() { fetch('/api/logout', {method: 'POST'}).then(() => window.location.href = '/login'); }
+        function locBang(inputId, tableId) {
+            let filter = document.getElementById(inputId).value.toLowerCase();
+            document.querySelectorAll(`#${tableId} tr`).forEach(row => row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none');
+        }
+
+        function taiDanhSachThietBi() {
+            document.getElementById('timKiemThietBi').value = '';
+            fetch('/api/thiet-bi-hong').then(res => res.json()).then(data => {
+                const tbody = document.getElementById('bangThietBi'); tbody.innerHTML = '';
+                data.du_lieu.forEach(tb => {
+                    let btn = tb.TrangThai === 0 ? `<button class="btn-green" onclick="thayTheThietBi(${tb.MaTBHong})">Đã thay mới</button>` : `<b style="color: green;">Hoàn thành</b>`;
+                    tbody.innerHTML += `<tr><td>${tb.NgayBao}</td><td><b>${tb.TenThietBi}</b></td><td>${tb.MaThietBi}</td><td>${tb.DiaDiem}</td><td>${tb.NguoiBao}</td><td align="center">${btn}</td></tr>`;
+                });
+            });
+        }
+
+        function baoThietBi() {
+            const [t, m, d] = [document.getElementById('tbTen').value, document.getElementById('tbMa').value, document.getElementById('tbDiaDiem').value];
+            if(!t || !m || !d) return alert("Nhập đủ thông tin!");
+            fetch('/api/thiet-bi-hong', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({TenThietBi: t, MaThietBi: m, DiaDiem: d})})
+            .then(res => res.json()).then(data => { if(data.trang_thai === 'Thành công') taiDanhSachThietBi(); });
+        }
+
+        function thayTheThietBi(id) { fetch(`/api/thiet-bi-hong/${id}`, { method: 'PUT' }).then(() => taiDanhSachThietBi()); }
+    </script>
+</body>
+</html>

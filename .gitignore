@@ -1,4 +1,23 @@
+# Môi trường ảo Python (Virtual Environment)
 .venv/
-__pycache__/
-*.pyc
+venv/
+env/
+
+# Các file cấu hình bảo mật (CỰC KỲ QUAN TRỌNG)
+.env
+*.env
+
+# Thư mục chứa file ảnh tải lên của người dùng (Không nên đẩy lên Git)
 static/uploads/
+
+# File rác hệ thống và bộ nhớ tạm của Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# File cấu hình của các IDE/Code Editor (PyCharm, VSCode,...)
+.idea/
+.vscode/
+*.swp
+*.swo

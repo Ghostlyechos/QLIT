@@ -2,79 +2,34 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Trị Hệ Thống Hỗ Trợ IT - NEU</title>
+    <title>Quản lý Phiếu Hỗ Trợ - NEU</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
-        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h1, h2 { color: #2c3e50; text-align: center; }
-
-        /* Bảng dữ liệu */
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; background: white; }
-        th, td { border: 1px solid #dee2e6; padding: 12px; text-align: left; vertical-align: middle; }
-        th { background-color: #343a40; color: white; text-transform: uppercase; letter-spacing: 0.5px; }
-        tr:hover { background-color: #f8f9fa; }
-
-        /* Nút bấm */
-        .btn-action { padding: 8px 16px; margin: 2px; border: none; cursor: pointer; color: white; border-radius: 4px; font-weight: 500; transition: 0.3s; }
-        .btn-refresh { background-color: #007bff; }
-        .btn-refresh:hover { background-color: #0056b3; }
-        .btn-chat { background-color: #17a2b8; }
-        .btn-chat:hover { background-color: #138496; }
-
-        /* Cửa sổ nổi (Modal) */
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; }
-        .modal-content { background: white; width: 550px; margin: 40px auto; padding: 25px; border-radius: 8px; max-height: 85vh; overflow-y: auto; position: relative; }
-        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #999; }
-        .close-btn:hover { color: #333; }
-
-        /* Khung Chat */
-        .chat-box { border: 1px solid #e9ecef; height: 350px; overflow-y: auto; padding: 15px; margin-bottom: 15px; background: #fdfdfd; display: flex; flex-direction: column; }
-        .msg { margin-bottom: 12px; padding: 10px; border-radius: 8px; width: fit-content; max-width: 85%; line-height: 1.4; position: relative; }
-        .msg.admin { background-color: #007bff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
-        .msg.user { background-color: #e9ecef; color: #333; align-self: flex-start; border-bottom-left-radius: 2px; }
-        .msg small { display: block; font-size: 10px; margin-top: 5px; opacity: 0.8; }
-
-        /* Trạng thái Dropdown */
-        .select-status { padding: 8px; border-radius: 5px; border: 1px solid #ced4da; font-weight: 600; cursor: pointer; outline: none; width: 100%; }
-        .status-0 { background-color: #f8d7da; color: #721c24; }
-        .status-1 { background-color: #fff3cd; color: #856404; }
-        .status-2 { background-color: #d4edda; color: #155724; }
-
-        /* Phóng to ảnh (Lightbox) */
-        #modalXemAnh { background: rgba(0,0,0,0.9); z-index: 2000; text-align: center; display: none; }
-        #anhPhongTo { max-width: 90vw; max-height: 85vh; margin-top: 50px; border-radius: 4px; box-shadow: 0 0 25px rgba(0,0,0,0.5); }
-    </style>
 </head>
 <body>
     <div class="container">
-        <h1>Bảng Điều Khiển Quản Trị IT - NEU</h1>
-
-        <div id="khuVucDangNhap" style="max-width: 400px; margin: 50px auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-            <h2 style="margin-top:0">Đăng Nhập</h2>
-            <input type="text" id="username" placeholder="Tên đăng nhập" style="margin-bottom: 15px; width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px;">
-            <input type="password" id="password" placeholder="Mật khẩu" style="margin-bottom: 15px; width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px;">
-            <button onclick="thucHienDangNhap()" style="width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold;">Xác Nhận</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;">Cổng Quản Trị IT - NEU</h1>
+            <button class="btn-gray" onclick="dangXuat()">Đăng Xuất</button>
         </div>
 
-        <div id="khuVucQuanTri" style="display: none;">
-            <div style="text-align: right; margin-bottom: 15px;">
-                <button onclick="taiDanhSachQuanTri()" class="btn-action btn-refresh">🔄 Cập nhật dữ liệu</button>
-            </div>
-
-            <table id="bangQuanTri">
-                <thead>
-                    <tr>
-                        <th style="width: 60px; text-align: center;">Mã</th>
-                        <th>Chi tiết sự cố</th>
-                        <th style="width: 200px;">Trạng thái</th>
-                        <th style="width: 100px; text-align: center;">Hành động</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+        <div class="nav-menu">
+            <a href="/admin" class="nav-link active">Quản lý Phiếu Hỗ Trợ</a>
+            <a href="/admin/thiet-bi" class="nav-link">Thiết bị Hỏng</a>
+            {% if vai_tro == 2 %}
+            <a href="/admin/nhan-vien" class="nav-link">Quản lý Nhân Viên</a>
+            {% endif %}
         </div>
+
+        <div class="toolbar">
+            <input type="text" id="timKiemPhieu" class="search-bar" placeholder="Tìm kiếm theo tiêu đề, địa điểm hoặc mã..." onkeyup="locBang('timKiemPhieu', 'bangQuanTri')">
+            <button class="btn-blue" onclick="taiDanhSachPhieu()">Làm mới danh sách</button>
+        </div>
+
+        <table id="bangQuanTri">
+            <thead><tr><th style="width: 50px;">Mã</th><th>Chi tiết sự cố</th><th style="width: 150px;">Trạng thái</th><th style="width: 180px; text-align: center;">Hành động</th></tr></thead>
+            <tbody></tbody>
+        </table>
     </div>
 
     <div id="chiTietModal" class="modal">
@@ -85,37 +40,20 @@
             <p><strong>Mô tả:</strong> <span id="ctNoiDung"></span></p>
             <p><strong>Địa điểm:</strong> <span id="ctDiaDiem"></span></p>
             <p><strong>Liên hệ:</strong> <span id="ctSdt"></span></p>
-            <p><strong>Ngày gửi:</strong> <span id="ctNgayTao"></span></p>
-            <p id="dongThoiGianHoanThanh" style="display: none; color: #28a745; font-weight: bold; background: #eef9f1; padding: 10px; border-radius: 4px;">
-                ✅ Đã hoàn thành lúc: <span id="ctNgayCapNhat"></span>
-            </p>
-
-            <div id="khuVucHinhAnh" style="display: none; margin-top: 15px;">
-                <strong>Ảnh minh họa (Click để phóng to):</strong>
-                <img id="ctHinhAnh" src="" alt="Lỗi" onclick="moAnhTo(this.src)" style="max-width: 100%; border-radius: 4px; margin-top: 10px; cursor: zoom-in; border: 1px solid #ddd;">
-            </div>
+            <div id="khuVucHinhAnh" style="display: none;"><img id="ctHinhAnh" src="" style="max-width: 100%; border-radius: 4px; margin-top: 10px;"></div>
         </div>
     </div>
 
     <div id="chatModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="dongModal('chatModal')">&times;</span>
-            <h3 style="margin-top: 0;">💬 Chat với người báo lỗi #<span id="chatMaPhieu"></span></h3>
+            <h3 style="margin-top: 0;">Chat Sự Cố #<span id="chatMaPhieu"></span></h3>
             <div class="chat-box" id="adminChatBox"></div>
-
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <label for="adminAnhChat" style="cursor: pointer; padding: 10px; background: #e9ecef; border-radius: 4px; font-size: 20px;" title="Gửi ảnh">📷</label>
-                <input type="file" id="adminAnhChat" accept="image/*" style="display: none;" onchange="document.getElementById('adminTenFileChat').innerText = this.files[0].name">
-                <input type="text" id="adminChatInput" placeholder="Nhập tin nhắn..." style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 4px; outline: none;">
-                <button onclick="guiTinNhanAdmin()" style="padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">GỬI</button>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="adminChatInput" placeholder="Nhập tin nhắn..." style="flex: 1;">
+                <button class="btn-blue" onclick="guiTinNhanAdmin()">Gửi</button>
             </div>
-            <div id="adminTenFileChat" style="font-size: 11px; color: #007bff; margin-top: 5px; font-style: italic;"></div>
         </div>
-    </div>
-
-    <div id="modalXemAnh" class="modal" onclick="this.style.display='none'">
-        <span class="close-btn" style="color: white; font-size: 50px; right: 40px; top: 20px;">&times;</span>
-        <img id="anhPhongTo" src="">
     </div>
 
     <script>
@@ -123,69 +61,49 @@
         let currentAdminChatPhieu = null;
         let duLieuPhieuToanCau = {};
 
-        function thucHienDangNhap() {
-            const user = document.getElementById('username').value;
-            const pass = document.getElementById('password').value;
-            fetch('/api/login', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: user, password: pass })
-            }).then(res => res.json()).then(data => {
-                if(data.trang_thai === 'Thành công') {
-                    document.getElementById('khuVucDangNhap').style.display = 'none';
-                    document.getElementById('khuVucQuanTri').style.display = 'block';
-                    taiDanhSachQuanTri();
-                } else alert("Sai thông tin đăng nhập!");
-            });
+        // Gọi ngay khi load trang
+        window.onload = taiDanhSachPhieu;
+
+        socket.on('thong_bao_he_thong', data => alert(`THÔNG BÁO TỪ ${data.nguoi_gui.toUpperCase()}:\n\n${data.message}`));
+        socket.on('tin_nhan_moi', (m) => { if(document.getElementById('chatModal').style.display === 'block') taoKhungTinNhan(m); });
+
+        function dangXuat() { fetch('/api/logout', {method: 'POST'}).then(() => window.location.href = '/login'); }
+        function dongModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function locBang(inputId, tableId) {
+            let filter = document.getElementById(inputId).value.toLowerCase();
+            let rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            rows.forEach(row => row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none');
         }
 
-        function taiDanhSachQuanTri() {
+        function taiDanhSachPhieu() {
+            document.getElementById('timKiemPhieu').value = '';
             fetch('/api/phieu-yeu-cau').then(res => res.json()).then(data => {
                 const tbody = document.querySelector('#bangQuanTri tbody');
-                tbody.innerHTML = '';
-                duLieuPhieuToanCau = {};
-
-                data.du_lieu.forEach(phieu => {
-                    duLieuPhieuToanCau[phieu.MaPhieu] = phieu;
-                    const tr = document.createElement('tr');
-
-                    let cls = phieu.TrangThai === 0 ? "status-0" : (phieu.TrangThai === 1 ? "status-1" : "status-2");
-                    let selectHtml = `
-                        <select class="select-status ${cls}" onchange="capNhatTrangThai(${phieu.MaPhieu}, this.value, this)">
-                            <option value="0" ${phieu.TrangThai === 0 ? 'selected' : ''}>⏳ Chờ xử lý</option>
-                            <option value="1" ${phieu.TrangThai === 1 ? 'selected' : ''}>🛠️ Đang xử lý</option>
-                            <option value="2" ${phieu.TrangThai === 2 ? 'selected' : ''}>✅ Hoàn thành</option>
-                        </select>
-                    `;
-
-                    if (phieu.TrangThai === 2 && phieu.NgayCapNhat) {
-                        selectHtml += `<br><small style="color: #28a745; font-weight: bold; margin-top: 5px; display: inline-block;">🏁 ${phieu.NgayCapNhat}</small>`;
-                    }
-
-                    tr.innerHTML = `
-                        <td style="text-align: center; font-weight: bold; color: #666;">#${phieu.MaPhieu}</td>
+                tbody.innerHTML = ''; duLieuPhieuToanCau = {};
+                data.du_lieu.forEach(p => {
+                    duLieuPhieuToanCau[p.MaPhieu] = p;
+                    let cls = p.TrangThai === 0 ? "background:#f8d7da;" : (p.TrangThai === 1 ? "background:#fff3cd;" : "background:#d4edda;");
+                    tbody.innerHTML += `<tr>
+                        <td align="center"><b>#${p.MaPhieu}</b></td>
+                        <td><b>${p.TieuDe}</b><br><small>${p.DiaDiem}</small></td>
                         <td>
-                            <a href="#" onclick="moChiTiet(${phieu.MaPhieu}); return false;" style="color: #007bff; text-decoration: none; font-weight: bold; font-size: 15px;">${phieu.TieuDe}</a>
-                            <br><small style="color: #888;">📍 ${phieu.DiaDiem}</small>
+                            <select class="select-status" style="${cls}" onchange="capNhatTrangThai(${p.MaPhieu}, this.value)">
+                                <option value="0" ${p.TrangThai===0?'selected':''}>Chờ xử lý</option>
+                                <option value="1" ${p.TrangThai===1?'selected':''}>Đang xử lý</option>
+                                <option value="2" ${p.TrangThai===2?'selected':''}>Hoàn thành</option>
+                            </select>
                         </td>
-                        <td>${selectHtml}</td>
-                        <td style="text-align: center;">
-                            <button class="btn-action btn-chat" onclick="moChatAdmin(${phieu.MaPhieu})">💬 Chat</button>
+                        <td align="center">
+                            <button class="btn-gray" onclick="moChiTiet(${p.MaPhieu})">Chi tiết</button>
+                            <button class="btn-blue" onclick="moChatAdmin(${p.MaPhieu})">Chat</button>
                         </td>
-                    `;
-                    tbody.appendChild(tr);
+                    </tr>`;
                 });
             });
         }
 
-        function capNhatTrangThai(maPhieu, val, el) {
-            fetch(`/api/phieu-yeu-cau/${maPhieu}`, {
-                method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ TrangThai: val })
-            }).then(res => res.json()).then(data => {
-                if(data.trang_thai === 'Thành công') taiDanhSachQuanTri();
-                else alert("Lỗi khi cập nhật!");
-            });
-        }
+        function capNhatTrangThai(ma, val) { fetch(`/api/phieu-yeu-cau/${ma}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ TrangThai: val })}).then(() => taiDanhSachPhieu()); }
 
         function moChiTiet(id) {
             const p = duLieuPhieuToanCau[id];
@@ -193,27 +111,10 @@
             document.getElementById('ctTieuDe').innerText = p.TieuDe;
             document.getElementById('ctNoiDung').innerText = p.NoiDung;
             document.getElementById('ctDiaDiem').innerText = p.DiaDiem;
-            document.getElementById('ctSdt').innerText = p.SoDienThoai || 'N/A';
-            document.getElementById('ctNgayTao').innerText = p.NgayTao;
-
-            const dongXong = document.getElementById('dongThoiGianHoanThanh');
-            if (p.TrangThai === 2 && p.NgayCapNhat) {
-                document.getElementById('ctNgayCapNhat').innerText = p.NgayCapNhat;
-                dongXong.style.display = 'block';
-            } else dongXong.style.display = 'none';
-
-            const kva = document.getElementById('khuVucHinhAnh');
-            if (p.HinhAnh) {
-                document.getElementById('ctHinhAnh').src = '/' + p.HinhAnh;
-                kva.style.display = 'block';
-            } else kva.style.display = 'none';
-
+            document.getElementById('ctSdt').innerText = p.SoDienThoai || 'Không có';
+            if(p.HinhAnh) { document.getElementById('ctHinhAnh').src = '/' + p.HinhAnh; document.getElementById('khuVucHinhAnh').style.display = 'block'; }
+            else document.getElementById('khuVucHinhAnh').style.display = 'none';
             document.getElementById('chiTietModal').style.display = 'block';
-        }
-
-        function moAnhTo(src) {
-            document.getElementById('anhPhongTo').src = src;
-            document.getElementById('modalXemAnh').style.display = 'block';
         }
 
         function moChatAdmin(id) {
@@ -221,43 +122,25 @@
             document.getElementById('chatMaPhieu').innerText = id;
             document.getElementById('chatModal').style.display = 'block';
             document.getElementById('adminChatBox').innerHTML = '';
-
             fetch(`/api/chat/${id}`).then(res => res.json()).then(data => {
                 data.du_lieu.forEach(m => taoKhungTinNhan(m));
                 socket.emit('join', {room: id.toString()});
             });
         }
 
-        socket.on('tin_nhan_moi', (m) => taoKhungTinNhan(m));
-
         function taoKhungTinNhan(m) {
             const box = document.getElementById('adminChatBox');
-            const d = document.createElement('div');
-            d.className = 'msg ' + (m.LaAdmin ? 'admin' : 'user');
-            let img = m.HinhAnh ? `<br><img src="/${m.HinhAnh}" style="max-width: 180px; border-radius: 4px; cursor: zoom-in; margin-top: 5px;" onclick="moAnhTo(this.src)">` : '';
-            d.innerHTML = `<strong>${m.LaAdmin ? 'IT' : 'Khách'}</strong><br>${m.NoiDung}${img}<small>${m.NgayTao}</small>`;
-            box.appendChild(d);
+            let img = m.HinhAnh ? `<br><img src="/${m.HinhAnh}" style="max-width: 150px; margin-top: 5px;">` : '';
+            box.innerHTML += `<div class="msg ${m.LaAdmin?'admin':'user'}"><b>${m.LaAdmin?'IT':'Khách'}</b><br>${m.NoiDung}${img}<br><small style="font-size:10px;">${m.NgayTao}</small></div>`;
             box.scrollTop = box.scrollHeight;
         }
 
         function guiTinNhanAdmin() {
             const input = document.getElementById('adminChatInput');
-            const file = document.getElementById('adminAnhChat');
-            if (!input.value.trim() && file.files.length === 0) return;
-
-            const fd = new FormData();
-            fd.append('NoiDung', input.value);
-            if (file.files.length > 0) fd.append('HinhAnhChat', file.files[0]);
-
-            fetch(`/api/chat/${currentAdminChatPhieu}`, { method: 'POST', body: fd })
-            .then(() => {
-                input.value = '';
-                file.value = '';
-                document.getElementById('adminTenFileChat').innerText = '';
-            });
+            if(!input.value.trim()) return;
+            const fd = new FormData(); fd.append('NoiDung', input.value);
+            fetch(`/api/chat/${currentAdminChatPhieu}`, { method: 'POST', body: fd }).then(() => input.value = '');
         }
-
-        function dongModal(id) { document.getElementById(id).style.display = 'none'; }
     </script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập Quản Trị - NEU</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <div id="khuVucDangNhap" style="max-width: 400px; margin: 100px auto; padding: 20px; border: 1px solid #eee; border-radius: 8px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+        <h2 style="margin-top:0; color: #0056b3;">Đăng Nhập Hệ Thống</h2>
+        <input type="text" id="username" placeholder="Tên đăng nhập" style="margin-bottom: 15px; width: 100%;">
+        <input type="password" id="password" placeholder="Mật khẩu" style="margin-bottom: 15px; width: 100%;">
+        <button class="btn-green" style="width: 100%; padding: 12px;" onclick="thucHienDangNhap()">Xác Nhận</button>
+    </div>
+
+    <script>
+        function thucHienDangNhap() {
+            fetch('/api/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: document.getElementById('username').value, password: document.getElementById('password').value })
+            }).then(res => res.json()).then(data => {
+                if(data.trang_thai === 'Thành công') window.location.href = '/admin';
+                else alert(data.chi_tiet_loi);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Nhân Viên - NEU</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;">Cổng Quản Trị IT - NEU</h1>
+            <button class="btn-gray" onclick="dangXuat()">Đăng Xuất</button>
+        </div>
+
+        <div class="nav-menu">
+            <a href="/admin" class="nav-link">Quản lý Phiếu Hỗ Trợ</a>
+            <a href="/admin/thiet-bi" class="nav-link">Thiết bị Hỏng</a>
+            <a href="/admin/nhan-vien" class="nav-link active">Quản lý Nhân Viên</a>
+        </div>
+
+        <div style="display: flex; gap: 20px;">
+            <div style="flex: 1; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+                <h3 style="margin-top: 0;">Thêm Nhân viên IT</h3>
+                <input type="text" id="nvMa" placeholder="Mã NV" style="margin-bottom: 10px; width: 100%;">
+                <input type="text" id="nvTen" placeholder="Họ và Tên" style="margin-bottom: 10px; width: 100%;">
+                <input type="text" id="nvSdt" placeholder="Số điện thoại" style="margin-bottom: 10px; width: 100%;">
+                <input type="text" id="nvUser" placeholder="Tên đăng nhập" style="margin-bottom: 10px; width: 100%;">
+                <input type="password" id="nvPass" placeholder="Mật khẩu tạm" style="margin-bottom: 10px; width: 100%;">
+                <button class="btn-green" style="width: 100%; padding: 10px;" onclick="themNhanVien()">Tạo Tài Khoản</button>
+            </div>
+            <div style="flex: 1; background: #fff3cd; padding: 15px; border-radius: 8px; border: 1px solid #ffeeba;">
+                <h3 style="margin-top: 0; color: #856404;">Thông báo tới toàn bộ NV</h3>
+                <textarea id="txtThongBao" rows="5" style="width: 100%; margin-bottom: 10px;"></textarea>
+                <button class="btn-orange" style="width: 100%; padding: 10px;" onclick="guiThongBao()">Gửi Thông Báo Push</button>
+            </div>
+        </div>
+
+        <h3 style="margin-top: 20px;">Danh Sách Nhân Viên Của Bộ Phận</h3>
+        <table>
+            <thead><tr><th>Mã NV</th><th>Họ Tên</th><th>SĐT</th><th>Tài khoản</th><th style="text-align: center;">Hành động</th></tr></thead>
+            <tbody id="bangNhanVien"></tbody>
+        </table>
+    </div>
+
+    <div id="lichSuModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="dongModal('lichSuModal')">&times;</span>
+            <h3 style="margin-top: 0;">Lịch sử xử lý phiếu</h3>
+            <table style="margin-top: 0;">
+                <thead><tr><th>Mã Phiếu</th><th>Nội dung</th><th>Hoàn thành</th></tr></thead>
+                <tbody id="bangLichSu"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        window.onload = taiDanhSachNhanVien;
+        socket.on('thong_bao_he_thong', data => alert(`THÔNG BÁO TỪ ${data.nguoi_gui.toUpperCase()}:\n\n${data.message}`));
+
+        function dangXuat() { fetch('/api/logout', {method: 'POST'}).then(() => window.location.href = '/login'); }
+        function dongModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function taiDanhSachNhanVien() {
+            fetch('/api/admin/nhan-vien').then(res => res.json()).then(data => {
+                const tbody = document.getElementById('bangNhanVien'); tbody.innerHTML = '';
+                data.du_lieu.forEach(nv => {
+                    tbody.innerHTML += `<tr><td>${nv.MaNhanVien}</td><td><b>${nv.TenNguoiDung}</b></td><td>${nv.SoDienThoai}</td><td>${nv.TenDangNhap}</td><td align="center"><button class="btn-blue" onclick="xemLichSu(${nv.MaNguoiDung})">Lịch sử</button></td></tr>`;
+                });
+            });
+        }
+
+        function themNhanVien() {
+            const d = { MaNhanVien: document.getElementById('nvMa').value, TenNguoiDung: document.getElementById('nvTen').value, SoDienThoai: document.getElementById('nvSdt').value, TenDangNhap: document.getElementById('nvUser').value, MatKhau: document.getElementById('nvPass').value };
+            if(!d.TenDangNhap || !d.MatKhau) return alert("Thiếu Tên đăng nhập / Mật khẩu!");
+            fetch('/api/admin/nhan-vien', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(d)})
+            .then(res => res.json()).then(data => { if(data.trang_thai === 'Thành công') taiDanhSachNhanVien(); else alert(data.chi_tiet_loi); });
+        }
+
+        function xemLichSu(id) {
+            fetch(`/api/admin/nhan-vien/${id}/lich-su`).then(res => res.json()).then(data => {
+                const tbody = document.getElementById('bangLichSu'); tbody.innerHTML = '';
+                data.du_lieu.forEach(p => tbody.innerHTML += `<tr><td>#${p.MaPhieu}</td><td>${p.TieuDe} - ${p.DiaDiem}</td><td>${p.NgayCapNhat}</td></tr>`);
+                if(data.du_lieu.length === 0) tbody.innerHTML = `<tr><td colspan="3" align="center">Chưa xử lý phiếu nào</td></tr>`;
+                document.getElementById('lichSuModal').style.display = 'block';
+            });
+        }
+
+        function guiThongBao() {
+            const msg = document.getElementById('txtThongBao').value;
+            if(!msg) return;
+            fetch('/api/admin/thong-bao', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({NoiDung: msg})}).then(() => document.getElementById('txtThongBao').value = '');
+        }
+    </script>
+</body>
+</html>
